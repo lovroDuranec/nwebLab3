@@ -1,0 +1,9 @@
+#myCanvas {
+    border: 5px solid #f0f0f0;
+    background-color: #000000;
+}
+body{
+    background-color: #36ca11;
+    justify-content: center;
+    display: flex;
+}
