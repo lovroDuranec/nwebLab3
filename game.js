@@ -56,8 +56,8 @@ function drawCenterText(tekst, y, size_font, color, baseline = "middle") {
 
 //funkcija za prikaz pocetke poruke na pocetku igre
 function drawGameStart(){
-    drawCenterText("BREAKOUT", CANVAS_HEIGHT/2, "bold 36px Verdana", "white", "bottom");
-    drawCenterText("Press SPACE to begin", CANVAS_HEIGHT/2 + 10, "italic bold 18px Verdana", "white", "top");
+    drawCenterText("BREAKOUT", CANVAS_HEIGHT/2, "bold 36px Verdana", "white");
+    drawCenterText("Press SPACE to begin", CANVAS_HEIGHT/2 + 10 + 18, "italic bold 18px Verdana", "white", "top"); // CANVAS_HEIGHT/2 + 10 (trazenih 10 pixela razmaka) + 18 (polovica visine fonta BREAKOUT)
 }
 
 //funcija za prikaz kraja igre - gubitak
@@ -221,6 +221,10 @@ function palica(){
     //funkcija koja se poziva za iscrtavanje palice u sljedecem okviru
     this.update = function(){
         ctx.save(); // spremanje trenutnih vrijednosti ctx na stog
+        ctx.shadowColor = "gray";
+        ctx.shadowBlur = 3;
+        ctx.shadowOffsetX = 2;
+        ctx.shadowOffsetY = 2;
         ctx.fillStyle = "white";
         ctx.translate(this.x, this.y); //ctx se pomice na sredinu pravokutnika
         ctx.fillRect(-this.width/2, -this.height/2, this.width, this.height);//iscrtava se pravokutnik oko nove sredine
@@ -280,6 +284,10 @@ function loptica(){
     //funkcija koja iscrtava lopticu u sljedecem okviru
     this.update = function(){
         ctx.save(); // spremanje trenutnih vrijednosti ctx
+        ctx.shadowColor = "gray";
+        ctx.shadowBlur = 3;
+        ctx.shadowOffsetX = 2;
+        ctx.shadowOffsetY = 2;
         ctx.fillStyle = "white";
         ctx.translate(this.x, this.y); // pomicanje ishodista trenutnog koordinatnog sustava na centar loptice
         ctx.fillRect(-this.side/2, -this.side/2, this.side, this.side); // iscrtavanje same loptice na temelju duljine njezine stranice
