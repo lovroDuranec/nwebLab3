@@ -5,59 +5,69 @@ color3 = [255, 153, 204]; //ruzicasto
 color4 = [0, 255, 0]; //zeleno
 color5 = [255, 255, 153]; //zuto
 
-const NAJBOLJI_REZULTAT = 0; //sprema najbolji rezultat iz lokalnog spremista
-const POCETNA_BRZINA_LOPTICE = 3; //konstanta za brzinu loptice
+const KLJUC_MAX = "najboljiRezultat" //sprema najbolji rezultat iz lokalnog spremista
+const POCETNA_BRZINA_LOPTICE = 2.5; //konstanta za brzinu loptice
 const BRZINA_PALICE = 6; // konstanta za brzinu palice
-const FAKTOR_UBRZANJA_LOPTICE = 1.1; //konsanta za faktor ubrzanja loptice prilikom udara u rub cigle
-const BROJ_REDOVA = 5; //konstata za broj redova cigli u igri
-const BROJ_STUPACA = 10; //konstata za broj cigli u jednog redu u igri
+const FAKTOR_UBRZANJA_LOPTICE = 1.05; //konstanta za faktor ubrzanja loptice prilikom udara u rub cigle
+const BROJ_REDOVA = 5; //konstanta za broj redova cigli u igri
+const BROJ_STUPACA = 10; //konstanta za broj cigli u jednog redu u igri
 const SIRINA_CIGLE = 80; //konstanta za sirinu cigle u pixelima
 const VISINA_CIGLE = 30; //konstanta za visinu cigle u pixelima
-const CANVAS_WIDTH = 1110; //konstata za sirinu canvas objekta u igri
+const CANVAS_WIDTH = 1110; //konstanta za sirinu canvas objekta u igri
 const CANVAS_HEIGHT = 800; //konstanta za visinu objekta canvas u igri
 const VERTIKALNA_UDALJENOST_CIGLI = 15; //konstanta za vertikalnu udaljenost cigli na canvasu
 const HORIZONTALNA_UDALJENOST_CIGLI = 30; // konstanta za horizontalnu udaljenost cigli na canvasu
 const ODSTUPANJE_ZA_POGODAK_LOPTICE_U_RUB_CIGLE = 3; //konstanta koja pomaze zakljuciti je li loptica udarila u kut cigle
+const ODSTUPANJE_ZA_POGODAK_LOPTICE_U_STRANU_PALICE = 3; //konstanta koja pomaze zakljuciti je li loptica udarila u stranu palice
 
 let c = document.getElementById("myCanvas"); //dohvacanje canvas elementa
 let ctx = c.getContext("2d"); //dohvacanje konteksta
 let bodovi = 0; //varijabla za pracenje bodova postignutih u trenutnoj sesiji
 let brickField = Array((BROJ_STUPACA*BROJ_REDOVA)).fill(true);// polje velicine ukupnog broja cigli koje oznacava cigle koju su jos "zive"
 let stanje = 0; //varijabla za pracenje trenutnog stanja igre: 0 - start, 1 - igra, 2 - gubitak, 3 - pobjeda
+let najboljiRezultat = Number(localStorage.getItem(KLJUC_MAX)) || 0; //varijabla za pracenje najboljeg rezultata
 
 //----------------------------------------------------------------------------------------------------------------------------------------------
 
-//pomoćna funkcija za popunjavanje fillStyle svojstva pravokutnika, spaja u string vrijednosti RGB za pojedinu boju cigle
+//funkcija za popunjavanje fillStyle svojstva pravokutnika, spaja u string vrijednosti RGB za pojedinu boju cigle
 function getColor(color) {
     return "rgb(" + color[0] + "," + color[1] + "," + color[2] + ")";
 }
 
+//funkcija za spremanje najboljeg rezultata u local storage
+function saveBestScore() {
+    if (bodovi > najboljiRezultat) { //u slucaju da je trenutni rezultat pri kraju igre bolji od prijasnjeg, on se sprema u local storage
+        najboljiRezultat = bodovi;
+        localStorage.setItem(KLJUC_MAX, najboljiRezultat);
+    }
+}
+
 //funkcija za iscrtavanje centriranog teksta kod starta i kraja igre
-function drawCenterText(tekst, y, size_font, color){
+function drawCenterText(tekst, y, size_font, color, baseline = "middle") {
     ctx.save(); //stavljanje prijasnjih konfiguracijskih elemenata ctx na stog
     //configuriranje trenutnih specifikacija za ispis -> boja/font/velicina iz parametra funkcije, poravnavanje na sredinu
     ctx.fillStyle = color;
     ctx.font = size_font;
     ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
+    ctx.textBaseline = baseline;
     ctx.fillText(tekst, CANVAS_WIDTH / 2, y); //parametri funkcije: tekst za ispis, horizontalni centar okvira za ispis, vertikalni centar okvira za ispis
     ctx.restore(); //na kraju vracamo prijasnje stanje ctx
 }
 
 //funkcija za prikaz pocetke poruke na pocetku igre
 function drawGameStart(){
-    drawCenterText("BREAKOUT", CANVAS_HEIGHT/2, "bold 36px Verdana", "white");
-    drawCenterText("Press SPACE to begin", CANVAS_HEIGHT/2 + 40, "italic bold 18px Verdana", "white");
+    drawCenterText("BREAKOUT", CANVAS_HEIGHT/2, "bold 36px Verdana", "white", "bottom");
+    drawCenterText("Press SPACE to begin", CANVAS_HEIGHT/2 + 10, "italic bold 18px Verdana", "white", "top");
 }
 
 //funcija za prikaz kraja igre - gubitak
 function drawGameLose(){
-    drawCenterText("GAME OVER", CANVAS_HEIGHT/2, "40px Verdana", "yellow");
+    drawCenterText("GAME OVER", CANVAS_HEIGHT/2, "bold 40px Verdana", "yellow");
 }
 
 //funkcija za prikaz kraja igre - pobjeda
 function drawGameWin(){
-    drawCenterText("YOU WIN", CANVAS_HEIGHT/2, "40px Verdana", "yellow");
+    drawCenterText("YOU WIN", CANVAS_HEIGHT/2, "bold 40px Verdana", "yellow");
 }
 
 //funkcija za iscrtavanje cigli
@@ -69,8 +79,8 @@ function drawBricks() {
     ctx.shadowOffsetX = 2;
     ctx.shadowOffsetY = 2;
 
-    for (var i = 0; i<BROJ_REDOVA; i++) { //petlja koja iterira po broju redova cigli
-        for (var j = 0; j<BROJ_STUPACA; j++) { //petalja koja iterira po broju stupaca cigli
+    for (let i = 0; i<BROJ_REDOVA; i++) { //petlja koja iterira po broju redova cigli
+        for (let j = 0; j<BROJ_STUPACA; j++) { //petalja koja iterira po broju stupaca cigli
             if (brickField[i*BROJ_STUPACA + j] === true){ //provjera je li trenutna cigla "ziva"
                 switch (i) {//ako je, ovisno o tome u kojem smo trenutno redu, postavljamo drugaciju boju
                     case 0:
@@ -108,7 +118,7 @@ function drawScore() {
     ctx.fillText("Bodovi: " + bodovi, 20, 20); // bodovi se osvjeze prilikom svake razbijene cigle
 
     ctx.textAlign = "right";
-    ctx.fillText("Max bodovi: " + NAJBOLJI_REZULTAT, c.width - 100, 20); //najbolji rezultat se dohvaća na pocetku i sprema na kraju igre ako je bolji od prijasnjeg
+    ctx.fillText("Max bodovi: " + najboljiRezultat, c.width - 100, 20); //najbolji rezultat se dohvaća na pocetku i sprema na kraju igre ako je bolji od prijasnjeg
 
     ctx.restore();
 }
@@ -140,8 +150,13 @@ function checkCollisionWithBrick(ball){
                     bodovi +=1; // prilikom sudara bodovi se povecavaju za 1
                     brickField[i*BROJ_STUPACA + j] = false; // pozicija udarene cigle u listi brickField se stavlja na false jer cigla vise nije "ziva"
 
+                    //provjera jesu li sve cigle unistene
+                    if (brickField.every((value) => value === false)) {
+                        igra.stop_win(); //poziva se funkcija za kraj igre s pobjedom
+                        return; //igra zavrsava
+                    }
                     //provjeravamo je li loptica udarila u rub cigle
-                    //ideja je da prilikom udara u rub cigle, srediste loptice je maksimalno za neko odstupanje udaljeno horizontalno/vertikalno od horizontalno/vertikalnog ruba prema van
+                    //ideja je da prilikom udara u rub cigle, srediste loptice je udaljeno horizontalno/vertikalno od horizontalno/vertikalnog ruba prema van ili maksimalno za neko odstupanje prema unutra
                     //u slucaju da je i horizontalno i vertikalno, onda znamo da je bio udarac u rub i da trebamo povecati brzinu loptice 
                     const lijevo_desno = ball.x < brickX1 + ODSTUPANJE_ZA_POGODAK_LOPTICE_U_RUB_CIGLE || ball.x > brickX2 - ODSTUPANJE_ZA_POGODAK_LOPTICE_U_RUB_CIGLE;
                     const iznad_ispod = ball.y < brickY1 + ODSTUPANJE_ZA_POGODAK_LOPTICE_U_RUB_CIGLE || ball.y > brickY2 - ODSTUPANJE_ZA_POGODAK_LOPTICE_U_RUB_CIGLE;
@@ -149,7 +164,7 @@ function checkCollisionWithBrick(ball){
                         ball.speed_x = ball.speed_x*FAKTOR_UBRZANJA_LOPTICE;
                         ball.speed_y = ball.speed_y*FAKTOR_UBRZANJA_LOPTICE;
                     }
-                    //zbog dimenzija cigle i loptice znamo da ako je doslo do prodora, tada ona strana na kojoj je prodor manji je strana na kojoj je loptica udarila ciglu
+                    //zbog brzine gibanja loptice znamo da ako je doslo do prodora, tada ona strana na kojoj je prodor manji je strana na kojoj je loptica udarila ciglu
                     const deltaX = Math.min(brickX2 - ballX1, ballX2 - brickX1);//uzima se u obzir minimalan prodor loptice u ciglu horizontalno
                     const deltaY = Math.min(brickY2 - ballY1, ballY2 - brickY1); //uzima se u obzir minimalan prodor loptice u ciglu vertikalno
                     if (deltaX < deltaY){ // ako je manji prodor po horizontalnoj osi -> tada je loptica udarili lijevu ili desnu stranu cigle
@@ -176,28 +191,25 @@ function checkCollisionWithPaddle(ball){
     const ballX2 = ball.x + ball.side/2;
     const ballY1 = ball.y - ball.side/2;
     const ballY2 = ball.y + ball.side/2;
+
     //provjeramo je li lijeva strana loptice lijevo od desne strance palice i je li desna strana loptice desno od lijeve strane palice 
     //-> ovo je istina samo u slucaju kad je loptica horizontalno u razini palici
     //isto tako provjeravamo je li gornja strana loptice iznad donjeg ruba palice i je li donja strana loptice ispod gornjeg ruba palice 
     //-> ovo je istina samo u slucaju kad je loptica vertikalno u razini palice
     //kombinacija ova 2 uvjeta znaci da je loptica u palici, tj. dolazi do sudara
     if (ballX1 < palicaX2 && ballX2 > palicaX1 && ballY1 < palicaY2 && ballY2 > palicaY1){
-        ball.speed_y = -ball.speed_y; //s obzirom da je ideja da palica smije lopticu samo udariti s gornjom stranom, pri sudaru se samo vrtikalna brzina mnozi s -1
+        //provjera za to da li je loptica udarila u rub palice 
+        if (ball.x + ODSTUPANJE_ZA_POGODAK_LOPTICE_U_STRANU_PALICE < palicaX1 || ball.x - ODSTUPANJE_ZA_POGODAK_LOPTICE_U_STRANU_PALICE > palicaX2){
+            ball.speed_x = -ball.speed_x; //ako je udarila onda samo mijenjamo horizontalni smjer kretanja loptice
+            return;
+        }
+        ball.speed_y = -ball.speed_y; //pri sudaru se samo vertikalna brzina mnozi s -1
         ball.y = mojaPalica.y - mojaPalica.height/2 - ball.side/2; // ovo je dodano da se loptica sigurno "izbaci" van iz palice pri sudaru, da ne zapne u palici
-        
-        //pri udaru loptice u palicu, ovisno o tome koliko daleko od sredista palice se dogodi udar, mijenjamo i vertikalnu brzinu loptice
-        //prilikom udara u palicu centar loptice se nalazi nedge izmedu lijevog i desnog ruba palice
-        //tada razlika izmedu ta 2 centra podjeljena s polovicom duljine palice daje vrijednost izmedu -1 i 1 
-        //let odmak = (ball.x - mojaPalica.x) / (mojaPalica.width/2) 
-        //ball.speed_x = odmak * ball.speed_x; //trenutna horizontalna brzina se mnozi s novom
     }
 }
 
-    
-
 //funkcija za ponasanje palice
 function palica(){
-    this.speed = 0; //trenutna "brzina" palice (pozitivno -> desno, negativno -> lijevo)
     this.width = 100; //sirina palice
     this.height = 20; // visina palice
     this.x = igra.canvas.width/2; //sredina palice se na pocetku igre iscrtava na polovici ekrana horizontalno
@@ -217,8 +229,8 @@ function palica(){
 
     //funkcija koja se poziva za određivanje pozicije palice u sljedecem okviru
     this.newPoz = function(){
-        //ako je pritisnuta lijeva tipka onda je brzina -6 (palica se "mice" ulijevo na canvasu, odnosno njezin centar se mice)
-        //slicno s desnom tipkom, a ako su obje pritisnute, onda je -6+6=0 tj. palica stoji
+        //ako je pritisnuta lijeva tipka onda je brzina -x (palica se "mice" ulijevo na canvasu, odnosno njezin centar se mice)
+        //slicno s desnom tipkom, a ako su obje pritisnute, onda je -x+x=0 tj. palica stoji
         if (this.left) {
             this.x -= BRZINA_PALICE;
         }
@@ -279,7 +291,7 @@ function loptica(){
         //trenutnom sredistu loptice se dodaje pomak u horizontalnom i vertikalnom smjeru
         this.x += this.speed_x;
         this.y += this.speed_y;
-        //ako bi s tim pomakom srediste loptice uvecano/umanjeno za njezinu duljinu izaslo van iz horizontalnih rubova canvasa tada se "simulira" odskok od ruba
+        //ako bi s tim pomakom srediste loptice uvecano/umanjeno za polovicu njezine duljine izaslo van iz horizontalnih rubova canvasa tada se "simulira" odskok od ruba
         //tako da se smjer horizontalnog micanje pomnozi sa -1, tj ako se loptica prije micala ulijevo sad ce se micati udesno (a vertikalna putanja ostaje nepromijenjena)
         if (this.x - this.side/2<0 || this.x + this.side/2> igra.canvas.width){
             this.speed_x = -this.speed_x;
@@ -303,6 +315,7 @@ function loptica(){
 function updateIgra() {
     //stanje 0 -> pise BREAKOUT na sredini ekrana
     if (stanje === 0){
+        igra.clear(); //na pocetku ocisti sve sto je na canvasu
         drawGameStart();
     }
     //stanje 1 -> glavni loop igre -> igrac mice palicu i loptica razbija cigle
@@ -317,10 +330,12 @@ function updateIgra() {
     }
     //stanje 2 -> GAME OVER
     if (stanje === 2){
+        igra.clear();
         drawGameLose();
     }
     //stanje 3 -> YOU WIN
     if (stanje === 3){
+        igra.clear();
         drawGameWin();
     }
 }
@@ -330,21 +345,24 @@ const igra = {
     canvas : document.getElementById("myCanvas"), //dohvacamo canvas objekt koji vec postoji u htmlu
     //funkcija koja se poziva za inicijalizaciju igre
     start : function() {
-        //postavljamo ime, sirinu i visinu canvas objekta
-        this.canvas.id = "myCanvas";
+        //postavljamo sirinu i visinu canvas objekta neovisno o vrijednosti u htmlu
         this.canvas.width = CANVAS_WIDTH;
         this.canvas.height = CANVAS_HEIGHT;
 
-        this.context = this.canvas.getContext("2d"); //dohvacamo context kanvas objekta
-
-        document.body.insertBefore(this.canvas, document.body.childNodes[0]); //ubacujemo canvas u html dokument
+        this.context = ctx; //dohvacamo globalni context
 
         this.interval = setInterval(updateIgra, 10); //postavljamo interval igre na 10, tj svakih 10 milisekundi se poziva funkcija updateIgra
     },
     //funkcija koja se poziva za kraj igre
     stop : function() {
-        clearInterval(this.interval); //cisti se interval, iz cega slijedi da ce se updateIgra jos samo jednom pozvati i onda stati
+        saveBestScore(); //provjera treba li se najbolji rezultat updateati
+        clearInterval(this.interval); //cisti se interval,ali ce se ostatak updateIgre nakon if (stanje === 1) jos izvrsiti do kraja
         stanje = 2; // postavljamo stanje na 2 da zadnji poziv updateIgre zna da je zavrsila
+    },
+    stop_win : function() {
+        saveBestScore(); //provjera treba li se najbolji rezultat updateati
+        clearInterval(this.interval); //cisti se interval ali ce se ostatak updateIgre nakon if (stanje === 1) jos izvrsiti do kraja
+        stanje = 3; // postavljamo stanje na 3 da zadnji poziv updateIgre zna da je zavrsila
     },
     //funkciaj za brisanje canvasa koji je nastao u igri
     clear : function() {
@@ -367,6 +385,5 @@ function startIgra() {
 document.addEventListener("keydown", e => {
     if (e.code === "Space") {
         if (stanje === 0) stanje = 1;
-        //else if (stanje === 2 || stanje === 3) stanje = 0;
     }
 });
